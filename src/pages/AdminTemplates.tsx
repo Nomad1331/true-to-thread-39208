@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -6,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Trash2, Upload } from "lucide-react";
+import { Trash2, Upload, LogOut } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
 
 interface ProductTemplate {
   id: string;
@@ -18,6 +20,10 @@ interface ProductTemplate {
 }
 
 const AdminTemplates = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
   const [templates, setTemplates] = useState<ProductTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -27,6 +33,35 @@ const AdminTemplates = () => {
   const [category, setCategory] = useState("tshirt");
   const [printifyId, setPrintifyId] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        toast.error("Please sign in to access admin panel");
+        navigate("/auth");
+        return;
+      }
+
+      const { data: hasAdminRole, error } = await supabase.rpc('has_role', {
+        _user_id: user.id,
+        _role: 'admin'
+      });
+
+      if (error || !hasAdminRole) {
+        toast.error("Unauthorized: Admin access required");
+        navigate("/");
+        return;
+      }
+
+      setUser(user);
+      setIsAdmin(true);
+      setAuthLoading(false);
+    };
+
+    checkAuth();
+  }, [navigate]);
 
   useEffect(() => {
     if (isAdmin) {
@@ -139,11 +174,32 @@ const AdminTemplates = () => {
     }
   };
 
+  if (authLoading) {
+    return <div className="min-h-screen flex items-center justify-center">Checking authentication...</div>;
+  }
+
+  if (!isAdmin) {
+    return <div className="min-h-screen flex items-center justify-center">Unauthorized</div>;
+  }
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center">Loading templates...</div>;
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-6xl mx-auto">
-          <h1 className="text-4xl font-bold mb-8 text-foreground">Template Management</h1>
+          <div className="flex justify-between items-start mb-8">
+            <div>
+              <h1 className="text-4xl font-bold text-foreground">Template Management</h1>
+              <p className="text-muted-foreground mt-2">Manage your mockup templates</p>
+            </div>
+            <Button onClick={handleSignOut} variant="outline" size="sm">
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
+          </div>
 
           {/* Upload Form */}
           <Card className="p-6 mb-8 bg-card border-border">

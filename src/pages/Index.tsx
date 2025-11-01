@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { UploadZone } from "@/components/UploadZone";
 import { ProductSelector } from "@/components/ProductSelector";
 import { MockupPreview } from "@/components/MockupPreview";
 import { DesignPreview } from "@/components/DesignPreview";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { Sparkles, Settings } from "lucide-react";
-import { Link } from "react-router-dom";
 
 const Index = () => {
+  const [isAdmin, setIsAdmin] = useState(false);
   const [designFile, setDesignFile] = useState<File | null>(null);
   const [designPreview, setDesignPreview] = useState<string>("");
   const [selectedProduct, setSelectedProduct] = useState<string>("");
@@ -19,6 +21,20 @@ const Index = () => {
   const [designSize, setDesignSize] = useState<number>(100);
   const [verticalPosition, setVerticalPosition] = useState<string>("center");
   const [horizontalPosition, setHorizontalPosition] = useState<string>("center");
+
+  useEffect(() => {
+    const checkAdminStatus = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: hasAdminRole } = await supabase.rpc('has_role', {
+          _user_id: user.id,
+          _role: 'admin'
+        });
+        setIsAdmin(!!hasAdminRole);
+      }
+    };
+    checkAdminStatus();
+  }, []);
 
   const handleFileSelect = (file: File) => {
     setDesignFile(file);
@@ -63,13 +79,17 @@ const Index = () => {
       reader.onloadend = async () => {
         const designImage = reader.result as string;
         
+        const { data: { session } } = await supabase.auth.getSession();
+        
         const response = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-mockup`,
           {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+              ...(session ? { Authorization: `Bearer ${session.access_token}` } : {
+                Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`
+              }),
             },
             body: JSON.stringify({
               designImage,
@@ -103,21 +123,23 @@ const Index = () => {
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
       <div className="container mx-auto px-4 py-12">
         {/* Header */}
-        <div className="text-center mb-12 space-y-4">
-          <div className="flex items-center justify-center gap-4 mb-4">
-            <h1 className="text-5xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-              AI Mockup Generator
-            </h1>
-            <Link to="/admin/templates">
-              <Button variant="outline" size="sm">
-                <Settings className="w-4 h-4 mr-2" />
-                Admin
-              </Button>
-            </Link>
-          </div>
+        <div className="text-center mb-12 space-y-4 relative">
+          <h1 className="text-5xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+            AI Mockup Generator
+          </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             Create photorealistic product mockups with AI-powered fabric wrinkles, lighting, and shadows
           </p>
+          {isAdmin && (
+            <div className="absolute top-0 right-0">
+              <Link to="/admin/templates">
+                <Button variant="outline" size="sm">
+                  <Settings className="w-4 h-4 mr-2" />
+                  Admin
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Main Content */}
