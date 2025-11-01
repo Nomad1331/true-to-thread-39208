@@ -29,8 +29,15 @@ const AdminTemplates = () => {
   const [imageFile, setImageFile] = useState<File | null>(null);
 
   useEffect(() => {
-    fetchTemplates();
-  }, []);
+    if (isAdmin) {
+      fetchTemplates();
+    }
+  }, [isAdmin]);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate("/auth");
+  };
 
   const fetchTemplates = async () => {
     try {

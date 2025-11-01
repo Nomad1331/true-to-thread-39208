@@ -1,1 +1,7 @@
 project_id = "lsmhpfdkayyeuekpotla"
+
+[functions.generate-mockup]
+verify_jwt = true
+
+[functions.change-apparel-color]
+verify_jwt = true
