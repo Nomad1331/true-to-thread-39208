@@ -20,14 +20,95 @@ serve(async (req) => {
 
     console.log("Generating mockup for product:", productType, "with size:", designSize, "position:", verticalPosition, horizontalPosition);
 
-    // Build placement instructions
-    const sizeInstruction = designSize !== 100 
-      ? `The design should be ${designSize}% of the standard size (${designSize < 100 ? 'smaller' : 'larger'} than typical). `
-      : '';
+    // Build detailed, product-specific placement instructions
+    let sizeInstruction = '';
+    if (designSize < 80) {
+      sizeInstruction = 'SMALL DESIGN SIZE: Make the printed design significantly smaller than typical - about pocket-size or small chest logo size (4-5 inches wide). ';
+    } else if (designSize < 100) {
+      sizeInstruction = 'MEDIUM-SMALL DESIGN SIZE: Make the printed design slightly smaller than typical - about 6-7 inches wide on the chest. ';
+    } else if (designSize > 120) {
+      sizeInstruction = 'LARGE DESIGN SIZE: Make the printed design significantly larger than typical - covering most of the chest area (10-12 inches wide). ';
+    } else if (designSize > 100) {
+      sizeInstruction = 'MEDIUM-LARGE DESIGN SIZE: Make the printed design slightly larger than typical - about 9-10 inches wide on the chest. ';
+    } else {
+      sizeInstruction = 'STANDARD DESIGN SIZE: Make the printed design standard size - about 8-9 inches wide, centered on the chest. ';
+    }
     
-    const positionInstruction = (verticalPosition !== "center" || horizontalPosition !== "center")
-      ? `Position the design ${verticalPosition}${horizontalPosition !== "center" ? `-${horizontalPosition}` : ''} on the product. `
-      : '';
+    // Product-specific positioning instructions
+    const positionInstructions: Record<string, Record<string, Record<string, string>>> = {
+      tshirt: {
+        top: {
+          left: 'Position the design on the UPPER LEFT chest area, like a small logo placement (2-3 inches from collar, 3-4 inches from left shoulder seam). ',
+          center: 'Position the design HIGH on the chest, closer to the collar/neckline (2-3 inches below the collar). Not centered - significantly HIGHER than typical. ',
+          right: 'Position the design on the UPPER RIGHT chest area, like a small logo placement (2-3 inches from collar, 3-4 inches from right shoulder seam). '
+        },
+        center: {
+          left: 'Position the design LEFT of center on the chest, offset toward the left side (about 2-3 inches left of the centerline). ',
+          center: 'Position the design CENTERED on the chest - this is the standard placement, horizontally centered and positioned in the middle chest area (about 4-5 inches below the collar). ',
+          right: 'Position the design RIGHT of center on the chest, offset toward the right side (about 2-3 inches right of the centerline). '
+        },
+        bottom: {
+          left: 'Position the design LOW on the left side of the torso, closer to the waistline/hem (about 2-3 inches above the bottom hem, offset left). ',
+          center: 'Position the design LOW on the chest/torso, closer to the waistline/hem (about 2-3 inches above the bottom hem, horizontally centered). ',
+          right: 'Position the design LOW on the right side of the torso, closer to the waistline/hem (about 2-3 inches above the bottom hem, offset right). '
+        }
+      },
+      crewneck: {
+        top: {
+          left: 'Position the design on the UPPER LEFT chest area (2-3 inches from neckline, 3-4 inches from left shoulder seam). ',
+          center: 'Position the design HIGH on the chest, closer to the neckline (2-3 inches below the crew neck collar). Significantly HIGHER than typical center placement. ',
+          right: 'Position the design on the UPPER RIGHT chest area (2-3 inches from neckline, 3-4 inches from right shoulder seam). '
+        },
+        center: {
+          left: 'Position the design LEFT of center on the chest (about 2-3 inches left of centerline, mid-chest height). ',
+          center: 'Position the design CENTERED on the chest - standard placement, horizontally and vertically centered in the chest area (about 5-6 inches below the neckline). ',
+          right: 'Position the design RIGHT of center on the chest (about 2-3 inches right of centerline, mid-chest height). '
+        },
+        bottom: {
+          left: 'Position the design LOW on the left torso area, closer to the waistband (about 2-3 inches above the hem, offset left). ',
+          center: 'Position the design LOW on the torso, closer to the waistband (about 2-3 inches above the hem, horizontally centered). ',
+          right: 'Position the design LOW on the right torso area, closer to the waistband (about 2-3 inches above the hem, offset right). '
+        }
+      },
+      hoodie: {
+        top: {
+          left: 'Position the design on the UPPER LEFT chest area (2-3 inches from neckline, well above the pocket area if present). ',
+          center: 'Position the design HIGH on the chest, closer to the neckline (2-3 inches below the hoodie collar). Significantly HIGHER than typical center placement. ',
+          right: 'Position the design on the UPPER RIGHT chest area (2-3 inches from neckline, well above the pocket area if present). '
+        },
+        center: {
+          left: 'Position the design LEFT of center on the chest (about 2-3 inches left of centerline, mid-chest height, avoiding pocket area if present). ',
+          center: 'Position the design CENTERED on the chest - standard placement, horizontally and vertically centered in the chest area (about 5-6 inches below the neckline, above any pocket). ',
+          right: 'Position the design RIGHT of center on the chest (about 2-3 inches right of centerline, mid-chest height, avoiding pocket area if present). '
+        },
+        bottom: {
+          left: 'Position the design LOW on the left torso area, at or below the hoodie pocket level (about 2-3 inches above the hem, offset left). ',
+          center: 'Position the design LOW on the torso, at or below the hoodie pocket level (about 2-3 inches above the hem, horizontally centered). ',
+          right: 'Position the design LOW on the right torso area, at or below the hoodie pocket level (about 2-3 inches above the hem, offset right). '
+        }
+      },
+      mug: {
+        top: {
+          left: 'Position the design on the UPPER LEFT portion of the mug, closer to the rim and offset to the left side. ',
+          center: 'Position the design HIGH on the mug, closer to the rim (upper third of the mug height), horizontally centered. ',
+          right: 'Position the design on the UPPER RIGHT portion of the mug, closer to the rim and offset to the right side. '
+        },
+        center: {
+          left: 'Position the design LEFT of center on the mug (horizontally offset left, vertically centered). ',
+          center: 'Position the design CENTERED on the mug - both horizontally and vertically centered on the visible face of the mug. ',
+          right: 'Position the design RIGHT of center on the mug (horizontally offset right, vertically centered). '
+        },
+        bottom: {
+          left: 'Position the design on the LOWER LEFT portion of the mug, closer to the base and offset to the left side. ',
+          center: 'Position the design LOW on the mug, closer to the base (lower third of the mug height), horizontally centered. ',
+          right: 'Position the design on the LOWER RIGHT portion of the mug, closer to the base and offset to the right side. '
+        }
+      }
+    };
+    
+    const productInstructions = positionInstructions[productType] || positionInstructions.tshirt;
+    const verticalInstructions = productInstructions[verticalPosition] || productInstructions.center;
+    const positionInstruction = verticalInstructions[horizontalPosition] || verticalInstructions.center;
 
     // Prompts engineered to avoid AI aesthetics and create authentic e-commerce product photography
     const productPrompts: Record<string, string> = {
